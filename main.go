@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"log"
+	_ "net/http/pprof"
 	"os"
 	"os/signal"
 	"slices"
+	"strconv"
 	"sync"
 	"syscall"
 
@@ -16,7 +18,15 @@ import (
 var data = acc.NewAccData()
 
 func main() {
+	// Check for verbose flag from command line arguments or environment variable
 	verbose := slices.Contains(os.Args, "--verbose") || slices.Contains(os.Args, "-v")
+	if !verbose {
+		if verboseEnv := os.Getenv("VERBOSE"); verboseEnv != "" {
+			if parsed, err := strconv.ParseBool(verboseEnv); err == nil {
+				verbose = parsed
+			}
+		}
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

@@ -1,0 +1,52 @@
+# Development environment configuration
+replicaCount: 1
+
+image:
+  repository: go-stats-daemon
+  tag: dev
+  pullPolicy: Always
+
+resources:
+  limits:
+    cpu: 50m
+    memory: 64Mi
+  requests:
+    cpu: 25m
+    memory: 32Mi
+
+config:
+  verbose: true
+  tcpPort: 3000
+  httpPort: 3005
+
+# Disable autoscaling in development
+autoscaling:
+  enabled: false
+
+# Enable ingress for easy access
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+  hosts:
+    - host: go-stats-dev.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+# Health check with shorter intervals for faster feedback
+healthCheck:
+  interval: 10s
+  timeout: 2s
+  retries: 2
+  initialDelaySeconds: 10
+  periodSeconds: 10
+  failureThreshold: 2
+
+readinessProbe:
+  initialDelaySeconds: 2
+  periodSeconds: 5
+  timeoutSeconds: 2
+  failureThreshold: 2

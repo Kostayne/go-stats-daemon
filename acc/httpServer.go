@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"os"
 	"time"
 )
 
@@ -19,6 +20,12 @@ type AccDataDTO struct {
 }
 
 func StartHttpServer(data *AccData, ctx context.Context) error {
+	// Get HTTP port from environment variable, default to 3005
+	httpPort := os.Getenv("HTTP_PORT")
+	if httpPort == "" {
+		httpPort = "3005"
+	}
+
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("/metrics", func(w http.ResponseWriter, r *http.Request) {
@@ -34,13 +41,19 @@ func StartHttpServer(data *AccData, ctx context.Context) error {
 		w.Write(metrics)
 	})
 
+	// Add health check endpoint
+	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte("OK"))
+	})
+
 	server := &http.Server{
-		Addr:    "localhost:3005",
+		Addr:    "0.0.0.0:" + httpPort,
 		Handler: mux,
 	}
 
 	go func() {
-		log.Println("Starting http server on port 3005")
+		log.Printf("Starting http server on port %s", httpPort)
 		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Printf("Error while starting http server: %v \n", err)
 		}

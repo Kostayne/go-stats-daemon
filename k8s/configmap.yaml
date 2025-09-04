@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: go-stats-daemon-config
+  namespace: go-stats-daemon
+  labels:
+    app: go-stats-daemon
+data:
+  # Application configuration
+  TCP_PORT: "3000"
+  HTTP_PORT: "3005"
+  VERBOSE: "false"
+  
+  # Health check configuration
+  HEALTH_CHECK_INTERVAL: "30s"
+  HEALTH_CHECK_TIMEOUT: "3s"
+  HEALTH_CHECK_RETRIES: "3"

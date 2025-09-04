@@ -1,0 +1,91 @@
+# Staging environment configuration
+replicaCount: 2
+
+image:
+  repository: your-registry/go-stats-daemon
+  tag: staging
+  pullPolicy: IfNotPresent
+
+resources:
+  limits:
+    cpu: 100m
+    memory: 128Mi
+  requests:
+    cpu: 50m
+    memory: 64Mi
+
+config:
+  verbose: true
+  tcpPort: 3000
+  httpPort: 3005
+
+# Limited autoscaling for staging
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 80
+  targetMemoryUtilizationPercentage: 85
+
+# Staging service configuration
+service:
+  type: ClusterIP
+  tcpPort: 3000
+  httpPort: 3005
+
+# Enable ingress for staging access
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+    cert-manager.io/cluster-issuer: "letsencrypt-staging"
+  hosts:
+    - host: go-stats-staging.yourdomain.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: go-stats-daemon-staging-tls
+      hosts:
+        - go-stats-staging.yourdomain.com
+
+# Staging health checks
+healthCheck:
+  interval: 20s
+  timeout: 3s
+  retries: 3
+  initialDelaySeconds: 20
+  periodSeconds: 20
+  failureThreshold: 3
+
+readinessProbe:
+  initialDelaySeconds: 5
+  periodSeconds: 10
+  timeoutSeconds: 3
+  failureThreshold: 3
+
+# Staging security context
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 1001
+  capabilities:
+    drop:
+    - ALL
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1001
+  fsGroup: 1001
+
+# Service account for staging
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+# Node selector for staging nodes
+nodeSelector:
+  node-type: staging

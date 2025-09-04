@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: go-stats-daemon-service
+  namespace: go-stats-daemon
+  labels:
+    app: go-stats-daemon
+spec:
+  type: ClusterIP
+  ports:
+  - port: 3000
+    targetPort: 3000
+    protocol: TCP
+    name: tcp
+  - port: 3005
+    targetPort: 3005
+    protocol: TCP
+    name: http
+  selector:
+    app: go-stats-daemon

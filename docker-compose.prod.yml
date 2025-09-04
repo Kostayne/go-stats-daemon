@@ -1,0 +1,78 @@
+# Docker Compose for production-like environment
+version: '3.8'
+
+services:
+  go-stats-daemon:
+    image: go-stats-daemon:latest
+    container_name: go-stats-daemon-prod
+    ports:
+      - "3000:3000"
+      - "3005:3005"
+    environment:
+      - VERBOSE=false
+      - TCP_PORT=3000
+      - HTTP_PORT=3005
+    networks:
+      - prod-network
+    restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3005/metrics"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Production Redis
+  redis:
+    image: redis:7-alpine
+    container_name: redis-prod
+    networks:
+      - prod-network
+    restart: always
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-changeme}
+    volumes:
+      - redis-prod-data:/data
+    deploy:
+      resources:
+        limits:
+          cpus: '0.25'
+          memory: 128M
+        reservations:
+          cpus: '0.1'
+          memory: 64M
+
+  # Nginx reverse proxy
+  nginx:
+    image: nginx:alpine
+    container_name: nginx-prod
+    ports:
+      - "80:80"
+      - "443:443"
+    networks:
+      - prod-network
+    restart: always
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./nginx/ssl:/etc/nginx/ssl
+    depends_on:
+      - go-stats-daemon
+
+networks:
+  prod-network:
+    driver: bridge
+
+volumes:
+  redis-prod-data:

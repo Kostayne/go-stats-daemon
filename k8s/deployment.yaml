@@ -1,0 +1,74 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: go-stats-daemon
+  namespace: go-stats-daemon
+  labels:
+    app: go-stats-daemon
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: go-stats-daemon
+  template:
+    metadata:
+      labels:
+        app: go-stats-daemon
+    spec:
+      containers:
+      - name: go-stats-daemon
+        image: go-stats-daemon:latest
+        ports:
+        - containerPort: 3000
+          name: tcp
+          protocol: TCP
+        - containerPort: 3005
+          name: http
+          protocol: TCP
+        env:
+        - name: TCP_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: go-stats-daemon-config
+              key: TCP_PORT
+        - name: HTTP_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: go-stats-daemon-config
+              key: HTTP_PORT
+        - name: VERBOSE
+          valueFrom:
+            configMapKeyRef:
+              name: go-stats-daemon-config
+              key: VERBOSE
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "50m"
+          limits:
+            memory: "128Mi"
+            cpu: "100m"
+        livenessProbe:
+          httpGet:
+            path: /metrics
+            port: 3005
+          initialDelaySeconds: 30
+          periodSeconds: 30
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /metrics
+            port: 3005
+          initialDelaySeconds: 5
+          periodSeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 3
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1001
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL

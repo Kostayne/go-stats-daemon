@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log"
 	"net"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -16,8 +17,14 @@ import (
 func StartTcpServer(data *AccData, ctx context.Context, verbose bool) error {
 	doneChan := make(chan struct{})
 
-	log.Println("Starting receiver on port 3000")
-	listener, err := net.Listen("tcp", "localhost:3000")
+	// Get TCP port from environment variable, default to 3000
+	tcpPort := os.Getenv("TCP_PORT")
+	if tcpPort == "" {
+		tcpPort = "3000"
+	}
+
+	log.Printf("Starting receiver on port %s", tcpPort)
+	listener, err := net.Listen("tcp", "0.0.0.0:"+tcpPort)
 	if err != nil {
 		log.Println(err)
 	}
